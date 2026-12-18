@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cena Match — 22 Invitados</title>
+  <style>
+    :root {
+      --bg: #120d10;
+      --surface: #1e151a;
+      --surface-2: #2b1e25;
+      --text: #f7f1f3;
+      --muted: #b8a6ae;
+      --accent: #ff4d6d;
+      --accent-2: #ff8fa3;
+      --gold: #f4c95d;
+      --ok: #2ec4b6;
+      --danger: #e63946;
+      --border: rgba(255, 255, 255, 0.1);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top, #281620 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .app {
+      width: 100%;
+      max-width: 460px;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 16px 24px;
+      gap: 14px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+    .brand span.heart { color: var(--accent); font-size: 1.3rem; }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+    button, .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    button:active { transform: scale(0.96); }
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), #d6285a);
+      border: none;
+      color: #fff;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--surface);
+      padding: 4px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+    .tab {
+      border: none;
+      background: transparent;
+      border-radius: 10px;
+      padding: 9px 6px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .tab.active {
+      background: var(--surface-2);
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+    }
+    .panel { display: none; flex-direction: column; gap: 14px; flex: 1; }
+    .panel.active { display: flex; }
+
+    /* Grid "¿Quién eres?" */
+    .who-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .who-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .who-card:hover { border-color: var(--accent-2); transform: translateY(-2px); }
+    .who-card img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      background: var(--surface-2);
+    }
+    .who-card .name {
+      padding: 7px 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Swipe deck */
+    .deck-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 410px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .card {
+      position: absolute;
+      inset: 0;
+      background: var(--surface);
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      touch-action: none;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+    .card img {
+      width: 100%;
+      height: 66%;
+      object-fit: cover;
+      background: var(--surface-2);
+    }
+    .stamp {
+      position: absolute;
+      top: 22px;
+      padding: 6px 14px;
+      border-radius: 10px;
+      font-weight: 900;
+      font-size: 1.3rem;
+      letter-spacing: 0.08em;
+      border: 3px solid;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .stamp.like { right: 18px; color: var(--ok); border-color: var(--ok); transform: rotate(14deg); }
+    .stamp.nope { left: 18px; color: var(--danger); border-color: var(--danger); transform: rotate(-14deg); }
+    .card-body {
+      padding: 14px 16px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: linear-gradient(to top, #181015 70%, rgba(24,16,21,0.9));
+    }
+    .card-title { font-size: 1.3rem; font-weight: 800; }
+    .card-bio { font-size: 0.9rem; color: var(--muted); line-height: 1.35; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+    .tag {
+      font-size: 0.74rem;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--accent-2);
+    }
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 22px;
+      padding-top: 4px;
+    }
+    .circle-btn {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      font-size: 1.5rem;
+      display: grid;
+      place-items: center;
+      background: var(--surface);
+      border: 2px solid var(--border);
+    }
+    .circle-btn.nope { color: var(--danger); border-color: rgba(230,57,70,0.45); }
+    .circle-btn.like { color: var(--ok); border-color: rgba(46,196,182,0.45); }
+
+    /* Matches */
+    .match-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 16px;
+    }
+    .match-item img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; }
+
+    /* Admin */
+    .card-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    label { font-size: 0.8rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+    input, textarea {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    .guest-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface-2);
+      padding: 8px 10px;
+      border-radius: 12px;
+    }
+    .guest-row-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .guest-row img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+    .guest-row strong { display: block; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .guest-row small { color: var(--muted); font-size: 0.76rem; }
+    .row-btns { display: flex; gap: 6px; }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 36px 16px;
+      background: var(--surface);
+      border-radius: 20px;
+      border: 1px dashed var(--border);
+    }
+
+    /* Match modal */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 6, 9, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .modal.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 360px;
+      background: linear-gradient(160deg, #2d1624, #171015);
+      border: 1px solid rgba(255,77,109,0.45);
+      border-radius: 24px;
+      padding: 24px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-avatars { display: flex; justify-content: center; gap: 12px; }
+    .modal-avatars img {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid var(--gold);
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #2b1e25;
+      color: #fff;
+      border: 1px solid var(--border);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 80;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand"><span class="heart">♥</span> Cena Match</div>
+      <div class="header-actions">
+        <button id="btnChangeMe" style="display:none;">Cambiar</button>
+        <button id="btnCopyLink">Copiar link</button>
+        <button id="btnOpenAdmin" title="Organizador">⚙️</button>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="who">¿Quién eres?</button>
+      <button class="tab" data-tab="swipe">Descubrir</button>
+      <button class="tab" data-tab="matches">Matches (<span id="matchCount">0</span>)</button>
+    </div>
+
+    <!-- TAB 1: QUIEN ERES -->
+    <section id="panel-who" class="panel active">
+      <div style="font-size:0.9rem;color:var(--muted);">Toca tu foto para empezar a deslizar:</div>
+      <div id="whoGrid" class="who-grid"></div>
+    </section>
+
+    <!-- TAB 2: SWIPE -->
+    <section id="panel-swipe" class="panel">
+      <div id="currentUserBar" style="font-size:0.86rem;color:var(--gold);font-weight:700;"></div>
+      <div id="deckWrap" class="deck-wrap"></div>
+      <div class="actions">
+        <button class="circle-btn nope" id="btnNope" title="Paso">✕</button>
+        <button class="circle-btn like" id="btnLike" title="Me gusta">♥</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: MATCHES -->
+    <section id="panel-matches" class="panel">
+      <div id="matchesList" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </section>
+
+    <!-- TAB 4: ADMIN -->
+    <section id="panel-admin" class="panel">
+      <div class="card-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong id="formTitle">Añadir invitado</strong>
+          <span id="guestCounter" style="font-size:0.82rem;color:var(--gold);">0 / 22</span>
+        </div>
+        <input type="hidden" id="editId" />
+        <label>Nombre
+          <input type="text" id="gName" placeholder="Ej. Sofía" />
+        </label>
+        <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;">
+          <label>Edad
+            <input type="number" id="gAge" placeholder="29" min="18" max="99" />
+          </label>
+          <label>Intereses (separados por coma)
+            <input type="text" id="gTags" placeholder="vino, cine, viajes" />
+          </label>
+        </div>
+        <label>Mini bio
+          <textarea id="gBio" rows="2" placeholder="Algo divertido para romper el hielo..."></textarea>
+        </label>
+        <label>Foto (subir imagen)
+          <input type="file" id="gPhotoFile" accept="image/*" />
+        </label>
+        <label>O URL de foto
+          <input type="text" id="gPhotoUrl" placeholder="https://..." />
+        </label>
+        <div style="display:flex;gap:8px;">
+          <button class="primary" id="btnSaveGuest" style="flex:1;">Guardar perfil</button>
+          <button id="btnCancelEdit" style="display:none;">Cancelar</button>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>Perfiles cargados</strong>
+          <button id="btnResetDemo" style="font-size:0.78rem;padding:5px 10px;">Cargar ejemplo</button>
+        </div>
+        <div id="adminGuestList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MATCH MODAL -->
+  <div id="matchModal" class="modal">
+    <div class="modal-card">
+      <div style="color:var(--gold);font-weight:800;font-size:0.9rem;letter-spacing:0.08em;">¡ES UN MATCH!</div>
+      <div class="modal-avatars">
+        <img id="modalImgMe" src="" alt="" />
+        <img id="modalImgOther" src="" alt="" />
+      </div>
+      <div id="modalText" style="font-size:1rem;"></div>
+      <button class="primary" id="btnCloseModal">Seguir deslizando</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "cena_match_v1_data";
+
+    const DEFAULT_GUESTS = [
+      { id: "g1", name: "Lucía", age: 28, bio: "Vino tinto, sobremesas largas y comedia.", tags: ["vino", "cine"], photo: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=600&q=80" },
+      { id: "g2", name: "Mateo", age: 31, bio: "Chef aficionado. Prometo buen queso.", tags: ["cocina", "música"], photo: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=600&q=80" },
+      { id: "g3", name: "Valeria", age: 27, bio: "Arquitecta y cazadora de terrazas.", tags: ["arte", "viajes"], photo: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600&q=80" },
+      { id: "g4", name: "Diego", age: 33, bio: "Si hay karaoke, me apunto.", tags: ["running", "café"], photo: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600&q=80" },
+      { id: "g5", name: "Elena", age: 30, bio: "Libros, escapadas y cero prisas.", tags: ["lectura", "montaña"], photo: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=600&q=80" },
+      { id: "g6", name: "Hugo", age: 29, bio: "Fotografía analógica y buenos discos.", tags: ["vinilos", "foto"], photo: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=600&q=80" }
+    ];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { guests: DEFAULT_GUESTS, likes: {}, currentUserId: null };
+    }
+
+    let state = loadState();
+    let uploadedPhotoData = "";
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tabName));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      const panel = document.getElementById("panel-" + tabName);
+      if (panel) panel.classList.add("active");
+      document.getElementById("btnChangeMe").style.display = state.currentUserId ? "inline-block" : "none";
+      renderAll();
+    }
+
+    function getMatchesFor(userId) {
+      if (!userId) return [];
+      const myLikes = state.likes[userId] || [];
+      return state.guests.filter(g => g.id !== userId && myLikes.includes(g.id) && (state.likes[g.id] || []).includes(userId));
+    }
+
+    function renderWho() {
+      const grid = document.getElementById("whoGrid");
+      if (!state.guests.length) {
+        grid.innerHTML = `<div class="empty" style="grid-column:1/-1;">No hay perfiles aún. Abre ⚙️ para añadir invitados.</div>`;
+        return;
+      }
+      grid.innerHTML = state.guests.map(g => `
+        <div class="who-card" data-id="${g.id}">
+          <img src="${g.photo || ''}" alt="${g.name}" />
+          <div class="name">${g.name}</div>
+        </div>
+      `).join("");
+      grid.querySelectorAll(".who-card").forEach(el => {
+        el.onclick = () => {
+          state.currentUserId = el.dataset.id;
+          saveState();
+          switchTab("swipe");
+        };
+      });
+    }
+
+    function getDeckCandidates() {
+      const me = state.currentUserId;
+      if (!me) return [];
+      const seen = new Set(state.likes[me] || []);
+      const nopes = new Set(state["nopes_" + me] || []);
+      return state.guests.filter(g => g.id !== me && !seen.has(g.id) && !nopes.has(g.id));
+    }
+
+    function renderSwipe() {
+      const meObj = state.guests.find(g => g.id === state.currentUserId);
+      const bar = document.getElementById("currentUserBar");
+      const wrap = document.getElementById("deckWrap");
+      if (!meObj) {
+        bar.textContent = "";
+        wrap.innerHTML = `<div class="empty">Elige primero quién eres en la pestaña <strong>¿Quién eres?</strong>.</div>`;
+        return;
+      }
+      bar.textContent = `Deslizando como ${meObj.name}`;
+      const candidates = getDeckCandidates();
+      if (!candidates.length) {
+        wrap.innerHTML = `<div class="empty">¡Has visto a todos los invitados de la cena!<br/><br/>Revisa tus <strong>Matches</strong>.</div>`;
+        return;
+      }
+      wrap.innerHTML = candidates.slice(0, 3).reverse().map((g, idx, arr) => {
+        const isTop = idx === arr.length - 1;
+        return `
+          <div class="card" data-id="${g.id}" style="z-index:${idx + 1};${!isTop ? 'pointer-events:none;' : ''}">
+            <div class="stamp like">LIKE</div>
+            <div class="stamp nope">PASO</div>
+            <img src="${g.photo || ''}" alt="${g.name}" />
+            <div class="card-body">
+              <div class="card-title">${g.name}${g.age ? `, ${g.age}` : ""}</div>
+              <div class="card-bio">${g.bio || ""}</div>
+              <div class="tags">${(g.tags || []).map(t => `<span class="tag">${t}</span>`).join("")}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const topCard = wrap.querySelector(`.card[data-id="${candidates[0].id}"]`);
+      if (topCard) attachDrag(topCard, candidates[0]);
+    }
+
+    function attachDrag(card, guest) {
+      let startX = 0, currentX = 0, dragging = false;
+      const likeStamp = card.querySelector(".stamp.like");
+      const nopeStamp = card.querySelector(".stamp.nope");
+
+      const onDown = (e) => {
+        dragging = true;
+        startX = e.touches ? e.touches[0].clientX : e.clientX;
+        card.style.transition = "none";
+      };
+      const onMove = (e) => {
+        if (!dragging) return;
+        const x = e.touches ? e.touches[0].clientX : e.clientX;
+        currentX = x - startX;
+        card.style.transform = `translateX(${currentX}px) rotate(${currentX * 0.05}deg)`;
+        likeStamp.style.opacity = Math.max(0, Math.min(1, currentX / 110));
+        nopeStamp.style.opacity = Math.max(0, Math.min(1, -currentX / 110));
+      };
+      const onUp = () => {
+        if (!dragging) return;
+        dragging = false;
+        card.style.transition = "transform 0.25s ease, opacity 0.25s ease";
+        if (currentX > 105) vote(guest, true);
+        else if (currentX < -105) vote(guest, false);
+        else {
+          card.style.transform = "";
+          likeStamp.style.opacity = 0;
+          nopeStamp.style.opacity = 0;
+        }
+        currentX = 0;
+      };
+
+      card.addEventListener("pointerdown", onDown);
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp, { once: true });
+    }
+
+    function vote(guest, liked) {
+      const me = state.currentUserId;
+      if (!me || !guest) return;
+      if (liked) {
+        state.likes[me] = state.likes[me] || [];
+        if (!state.likes[me].includes(guest.id)) state.likes[me].push(guest.id);
+        const mutual = (state.likes[guest.id] || []).includes(me);
+        saveState();
+        if (mutual) showMatchModal(guest);
+      } else {
+        const key = "nopes_" + me;
+        state[key] = state[key] || [];
+        if (!state[key].includes(guest.id)) state[key].push(guest.id);
+        saveState();
+      }
+      renderSwipe();
+      renderMatches();
+    }
+
+    function showMatchModal(other) {
+      const me = state.guests.find(g => g.id === state.currentUserId);
+      if (!me) return;
+      document.getElementById("modalImgMe").src = me.photo || "";
+      document.getElementById("modalImgOther").src = other.photo || "";
+      document.getElementById("modalText").textContent = `${me.name} y ${other.name} os habéis dado like.`;
+      document.getElementById("matchModal").classList.add("open");
+    }
+
+    function renderMatches() {
+      const list = document.getElementById("matchesList");
+      const matches = getMatchesFor(state.currentUserId);
+      document.getElementById("matchCount").textContent = matches.length;
+      if (!state.currentUserId) {
+        list.innerHTML = `<div class="empty">Selecciona tu perfil en <strong>¿Quién eres?</strong> para ver tus matches.</div>`;
+        return;
+      }
+      if (!matches.length) {
+        list.innerHTML = `<div class="empty">Todavía no hay matches mutuos. ¡Sigue deslizando!</div>`;
+        return;
+      }
+      list.innerHTML = matches.map(m => `
+        <div class="match-item">
+          <img src="${m.photo || ''}" alt="${m.name}" />
+          <div>
+            <div style="font-weight:700;">${m.name}${m.age ? `, ${m.age}` : ""}</div>
+            <div style="font-size:0.84rem;color:var(--muted);">${m.bio || ""}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderAdmin() {
+      document.getElementById("guestCounter").textContent = `${state.guests.length} / 22`;
+      const list = document.getElementById("adminGuestList");
+      if (!state.guests.length) {
+        list.innerHTML = `<div style="color:var(--muted);font-size:0.85rem;">Sin invitados todavía.</div>`;
+        return;
+      }
+      list.innerHTML = state.guests.map(g => `
+        <div class="guest-row">
+          <div class="guest-row-left">
+            <img src="${g.photo || ''}" alt="${g.name}" />
+            <div>
+              <strong>${g.name}${g.age ? `, ${g.age}` : ""}</strong>
+              <small>${g.bio || ""}</small>
+            </div>
+          </div>
+          <div class="row-btns">
+            <button data-edit="${g.id}" style="padding:6px 9px;font-size:0.78rem;">Editar</button>
+            <button data-del="${g.id}" style="padding:6px 9px;font-size:0.78rem;color:var(--danger);">Borrar</button>
+          </div>
+        </div>
+      `).join("");
+
+      list.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => startEdit(b.dataset.edit));
+      list.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+        state.guests = state.guests.filter(x => x.id !== b.dataset.del);
+        if (state.currentUserId === b.dataset.del) state.currentUserId = null;
+        saveState();
+        renderAll();
+        toast("Perfil eliminado");
+      });
+    }
+
+    function startEdit(id) {
+      const g = state.guests.find(x => x.id === id);
+      if (!g) return;
+      document.getElementById("editId").value = g.id;
+      document.getElementById("formTitle").textContent = "Editar invitado";
+      document.getElementById("gName").value = g.name || "";
+      document.getElementById("gAge").value = g.age || "";
+      document.getElementById("gTags").value = (g.tags || []).join(", ");
+      document.getElementById("gBio").value = g.bio || "";
+      document.getElementById("gPhotoUrl").value = g.photo && g.photo.startsWith("http") ? g.photo : "";
+      uploadedPhotoData = g.photo && g.photo.startsWith("data:") ? g.photo : "";
+      document.getElementById("btnCancelEdit").style.display = "inline-block";
+    }
+
+    function resetForm() {
+      document.getElementById("editId").value = "";
+      document.getElementById("formTitle").textContent = "Añadir invitado";
+      ["gName", "gAge", "gTags", "gBio", "gPhotoUrl", "gPhotoFile"].forEach(id => document.getElementById(id).value = "");
+      uploadedPhotoData = "";
+      document.getElementById("btnCancelEdit").style.display = "none";
+    }
+
+    function renderAll() {
+      renderWho();
+      renderSwipe();
+      renderMatches();
+      renderAdmin();
+    }
+
+    document.querySelectorAll(".tab").forEach(t => t.onclick = () => switchTab(t.dataset.tab));
+    document.getElementById("btnOpenAdmin").onclick = () => switchTab("admin");
+    document.getElementById("btnChangeMe").onclick = () => {
+      state.currentUserId = null;
+      saveState();
+      switchTab("who");
+    };
+    document.getElementById("btnCopyLink").onclick = () => {
+      navigator.clipboard?.writeText(location.href).catch(() => {});
+      toast("Enlace copiado");
+    };
+    document.getElementById("btnCloseModal").onclick = () => document.getElementById("matchModal").classList.remove("open");
+    document.getElementById("btnCancelEdit").onclick = resetForm;
+
+    document.getElementById("btnLike").onclick = () => {
+      const c = getDeckCandidates()[0];
+      if (c) vote(c, true);
+    };
+    document.getElementById("btnNope").onclick = () => {
+      const c = getDeckCandidates()[0];
+      if (c) vote(c, false);
+    };
+
+    document.getElementById("gPhotoFile").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { uploadedPhotoData = reader.result; };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("btnSaveGuest").onclick = () => {
+      const name = document.getElementById("gName").value.trim();
+      if (!name) return toast("Pon un nombre");
+      const age = parseInt(document.getElementById("gAge").value, 10) || "";
+      const tags = document.getElementById("gTags").value.split(",").map(s => s.trim()).filter(Boolean);
+      const bio = document.getElementById("gBio").value.trim();
+      const url = document.getElementById("gPhotoUrl").value.trim();
+      const photo = uploadedPhotoData || url || `https://api.dicebear.com/7.x/thumbs/svg?seed=${encodeURIComponent(name)}`;
+      const editId = document.getElementById("editId").value;
+
+      if (editId) {
+        state.guests = state.guests.map(g => g.id === editId ? { ...g, name, age, tags, bio, photo } : g);
+        toast("Perfil actualizado");
+      } else {
+        state.guests.push({ id: "g_" + Date.now(), name, age, tags, bio, photo });
+        toast("Invitado añadido");
+      }
+      saveState();
+      resetForm();
+      renderAll();
+    };
+
+    document.getElementById("btnResetDemo").onclick = () => {
+      state.guests = DEFAULT_GUESTS;
+      state.likes = {};
+      state.currentUserId = null;
+      saveState();
+      resetForm();
+      renderAll();
+      toast("Perfiles de ejemplo cargados");
+    };
+
+    renderAll();
+  </script>
+</body>
+</html>
