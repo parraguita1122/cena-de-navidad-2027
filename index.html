@@ -208,6 +208,12 @@
     }
     .circle-btn.nope { color: var(--danger); border-color: rgba(230,57,70,0.45); }
     .circle-btn.like { color: var(--ok); border-color: rgba(46,196,182,0.45); }
+    .undo-btn {
+      display: none;
+      align-self: center;
+      min-height: 44px;
+      color: var(--gold);
+    }
 
     /* Matches */
     .match-item {
@@ -345,6 +351,7 @@
       <div class="actions">
         <button class="circle-btn nope" id="btnNope" title="Paso">✕</button>
         <button class="circle-btn like" id="btnLike" title="Me gusta">♥</button>
+        <button class="undo-btn" id="btnUndoVote" title="Deshacer el último voto">↶ Deshacer</button>
       </div>
     </section>
 
@@ -485,13 +492,16 @@
         await ensureAnonymousSession();
         const [guests, votes] = await Promise.all([
           databaseRequest("/rest/v1/cena_guests?select=*&order=name.asc"),
-          databaseRequest("/rest/v1/cena_votes?select=voter_id,guest_id,liked")
+          databaseRequest("/rest/v1/cena_votes?select=voter_id,guest_id,liked,updated_at")
         ]);
         state.guests = guests || [];
         state.likes = {};
         state.authUserId = authSession.user.id;
         state.currentUserId = state.guests.some(g => g.id === state.authUserId) ? state.authUserId : null;
         state[`nopes_${state.authUserId}`] = [];
+        state.lastVote = (votes || [])
+          .filter(vote => vote.voter_id === state.authUserId)
+          .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))[0] || null;
         (votes || []).forEach(vote => {
           const key = vote.liked ? vote.voter_id : `nopes_${vote.voter_id}`;
           state[key] = state[key] || [];
@@ -604,6 +614,7 @@
       const meObj = state.guests.find(g => g.id === state.currentUserId);
       const bar = document.getElementById("currentUserBar");
       const wrap = document.getElementById("deckWrap");
+      document.getElementById("btnUndoVote").style.display = meObj && state.lastVote ? "inline-block" : "none";
       if (!meObj) {
         bar.textContent = "";
         wrap.innerHTML = `<div class="empty">Crea tu perfil en la pestaña <strong>Mi perfil</strong> para empezar.</div>`;
@@ -681,6 +692,12 @@
           headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
           body: JSON.stringify({ voter_id: me, guest_id: guest.id, liked })
         });
+        state.lastVote = {
+          voter_id: me,
+          guest_id: guest.id,
+          liked,
+          updated_at: new Date().toISOString()
+        };
         const key = liked ? me : `nopes_${me}`;
         state[key] = state[key] || [];
         if (!state[key].includes(guest.id)) state[key].push(guest.id);
@@ -695,6 +712,26 @@
       } catch (error) {
         console.error("No se pudo guardar el voto:", error);
         toast("No se pudo guardar tu respuesta. Inténtalo otra vez.");
+      }
+    }
+
+    async function undoLastVote() {
+      const lastVote = state.lastVote;
+      if (!lastVote || lastVote.voter_id !== state.authUserId) return;
+      const button = document.getElementById("btnUndoVote");
+      try {
+        button.disabled = true;
+        await databaseRequest(`/rest/v1/cena_votes?voter_id=eq.${encodeURIComponent(lastVote.voter_id)}&guest_id=eq.${encodeURIComponent(lastVote.guest_id)}`, {
+          method: "DELETE",
+          headers: { Prefer: "return=minimal" }
+        });
+        const refreshed = await refreshCloudData(false);
+        toast(refreshed ? "Último voto deshecho" : "Voto deshecho. Recarga para actualizar.");
+      } catch (error) {
+        console.error("No se pudo deshacer el último voto:", error);
+        toast("No se pudo deshacer el voto. Inténtalo otra vez.");
+      } finally {
+        button.disabled = false;
       }
     }
 
@@ -820,6 +857,7 @@
       const c = getDeckCandidates()[0];
       if (c) vote(c, false);
     };
+    document.getElementById("btnUndoVote").onclick = undoLastVote;
 
     document.getElementById("btnSaveGuest").onclick = async () => {
       const name = document.getElementById("gName").value.trim();
